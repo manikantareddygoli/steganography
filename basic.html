@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Image Steganography System</title>
+
+<style>
+body{
+    background:#020617;
+    color:white;
+    font-family:Arial;
+    text-align:center;
+}
+.section{
+    margin:30px;
+}
+input,button{
+    padding:10px;
+    margin:8px;
+    font-size:16px;
+}
+img{
+    max-width:256px;
+    margin-top:10px;
+    border:1px solid white;
+}
+.hidden{
+    display:none;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Image Steganography System</h1>
+
+<!-- HIDE PAGE -->
+<div id="hidePage" class="section">
+<h2>Hide Character</h2>
+
+<input type="file" id="hideImage" accept="image/jpeg,image/png"><br>
+<img id="hidePreview"><br>
+
+<input type="text" id="hideChar" maxlength="1" placeholder="Enter one character"><br>
+
+<button onclick="hideCharacter()">Hide</button>
+<button onclick="downloadStego()">Download</button>
+</div>
+
+<!-- EXTRACT PAGE -->
+<div id="extractPage" class="section hidden">
+<h2>Extract Character</h2>
+
+<input type="file" id="extractImage" accept="image/png"><br>
+<img id="extractPreview"><br>
+
+<button onclick="extractCharacter()">Extract</button>
+<button onclick="speakCharacter()">Speak</button>
+
+<h2 id="result"></h2>
+</div>
+
+<canvas id="canvas" width="256" height="256" hidden></canvas>
+
+<script src="steganography.js"></script>
+</body>
+</html>
