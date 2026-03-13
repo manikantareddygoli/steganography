@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Cyber Message Integrity Monitor</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+<style>
+
+*{
+box-sizing:border-box;
+margin:0;
+padding:0;
+}
+
+body{
+background:#06070d;
+color:white;
+font-family:'Orbitron', sans-serif;
+}
+
+/* grid background */
+
+body::before{
+content:"";
+position:fixed;
+width:100%;
+height:100%;
+background:
+linear-gradient(#0e0f18 1px,transparent 1px),
+linear-gradient(90deg,#0e0f18 1px,transparent 1px);
+background-size:40px 40px;
+z-index:-1;
+}
+
+/* layout */
+
+.container{
+display:grid;
+grid-template-columns:1fr 120px 1fr;
+gap:25px;
+padding:40px;
+}
+
+/* panels */
+
+.panel{
+background:#0e1019;
+border:1px solid #00f0ff44;
+border-radius:10px;
+padding:25px;
+box-shadow:0 0 20px #00f0ff22;
+}
+
+.panel h2{
+color:#00f0ff;
+margin-bottom:15px;
+}
+
+/* textareas */
+
+textarea{
+width:100%;
+height:120px;
+background:#05060b;
+border:1px solid #333;
+color:white;
+padding:10px;
+font-family:'Share Tech Mono', monospace;
+}
+
+/* buttons */
+
+button{
+margin-top:10px;
+padding:8px 15px;
+background:#081018;
+color:#00f0ff;
+border:1px solid #00f0ff66;
+cursor:pointer;
+font-family:'Orbitron', sans-serif;
+}
+
+button:hover{
+box-shadow:0 0 10px #00f0ff;
+}
+
+/* algorithm toggle */
+
+.algos button{
+margin-right:10px;
+}
+
+.active{
+background:#00f0ff;
+color:black;
+}
+
+/* preview */
+
+.preview{
+margin-top:10px;
+padding:10px;
+border:1px dashed #555;
+background:#03040a;
+word-wrap:break-word;
+font-family:'Share Tech Mono', monospace;
+}
+
+.msg{color:white}
+.sep{color:#777}
+.dig{color:#00bfff}
+
+/* channel */
+
+.channel{
+display:flex;
+align-items:center;
+justify-content:center;
+}
+
+.pipe{
+width:6px;
+height:300px;
+background:#111;
+position:relative;
+overflow:hidden;
+}
+
+.light{
+width:6px;
+height:60px;
+background:#00f0ff;
+position:absolute;
+animation:flow 2s linear infinite;
+}
+
+@keyframes flow{
+0%{top:-60px}
+100%{top:300px}
+}
+
+/* status */
+
+.status{
+margin-top:10px;
+font-size:18px;
+}
+
+.ok{color:#00ff8c}
+.bad{color:#ff3b3b}
+.warn{color:#ffd400}
+
+/* table */
+
+table{
+width:100%;
+margin-top:10px;
+border-collapse:collapse;
+font-family:'Share Tech Mono', monospace;
+}
+
+td{
+border:1px solid #333;
+padding:6px;
+}
+
+/* responsive */
+
+@media(max-width:900px){
+
+.container{
+grid-template-columns:1fr;
+}
+
+.channel{
+display:none;
+}
+
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- Sender -->
+
+<div class="panel">
+
+<h2>Sender</h2>
+
+<textarea id="message" placeholder="Type message..."></textarea>
+
+<br><br>
+
+Algorithm:
+
+<div class="algos">
+<button id="md5Btn" class="active" onclick="setAlgo('md5')">MD5</button>
+<button id="sha1Btn" onclick="setAlgo('sha1')">SHA-1</button>
+</div>
+
+<button onclick="generateDigest()">Generate Digest</button>
+
+<h3>Packet Preview</h3>
+
+<div id="preview" class="preview"></div>
+
+<button onclick="sendPacket()">Send Packet ➜</button>
+
+<br><br>
+
+<label>
+<input type="checkbox" id="intercept">
+Intercept Attack
+</label>
+
+</div>
+
+<!-- Channel -->
+
+<div class="channel">
+<div class="pipe">
+<div class="light"></div>
+</div>
+</div>
+
+<!-- Receiver -->
+
+<div class="panel">
+
+<h2>Receiver</h2>
+
+<textarea id="packet"></textarea>
+
+<button onclick="verify()">Verify Integrity</button>
+
+<div id="status" class="status"></div>
+
+<table id="compare"></table>
+
+</div>
+
+</div>
+
+<script>
+
+let algo="md5"
+
+function setAlgo(a){
+
+algo=a
+
+document.getElementById("md5Btn").classList.remove("active")
+document.getElementById("sha1Btn").classList.remove("active")
+
+if(a==="md5")
+document.getElementById("md5Btn").classList.add("active")
+else
+document.getElementById("sha1Btn").classList.add("active")
+
+}
+
+/* SHA1 */
+
+async function sha1(msg){
+
+const enc=new TextEncoder()
+const data=enc.encode(msg)
+
+const hash=await crypto.subtle.digest("SHA-1",data)
+
+return [...new Uint8Array(hash)]
+.map(b=>b.toString(16).padStart(2,'0')).join('')
+
+}
+
+/* Generate Digest */
+
+async function generateDigest(){
+
+let msg=document.getElementById("message").value
+
+let digest
+
+if(algo==="md5")
+digest=CryptoJS.MD5(msg).toString()
+else
+digest=await sha1(msg)
+
+let packet=msg+"||"+digest
+
+window.packet=packet
+
+document.getElementById("preview").innerHTML=
+"<span class='msg'>"+msg+
+"</span><span class='sep'> || </span>"+
+"<span class='dig'>"+digest+"</span>"
+
+}
+
+/* Send Packet */
+
+function sendPacket(){
+
+let packet=window.packet
+
+if(!packet) return
+
+let intercept=document.getElementById("intercept").checked
+
+if(intercept){
+
+let parts=packet.split("||")
+
+if(Math.random()>0.5)
+parts[0]="TAMPERED_"+parts[0]
+else
+parts[1]="abcdef123"
+
+packet=parts[0]+"||"+parts[1]
+
+}
+
+setTimeout(()=>{
+document.getElementById("packet").value=packet
+},600)
+
+}
+
+/* Verify */
+
+async function verify(){
+
+let packet=document.getElementById("packet").value
+
+let i=packet.lastIndexOf("||")
+
+if(i==-1) return
+
+let msg=packet.substring(0,i)
+let recv=packet.substring(i+2)
+
+let recompute
+
+if(algo==="md5")
+recompute=CryptoJS.MD5(msg).toString()
+else
+recompute=await sha1(msg)
+
+document.getElementById("compare").innerHTML=
+"<tr><td>Received Digest</td><td>"+recv+"</td></tr>"+
+"<tr><td>Recomputed Digest</td><td>"+recompute+"</td></tr>"
+
+let s=document.getElementById("status")
+
+if(recompute===recv){
+
+s.className="status ok"
+s.innerHTML="✅ Message Not Modified"
+
+}
+else{
+
+if((algo==="md5" && recv.length!==32) ||
+   (algo==="sha1" && recv.length!==40)){
+
+s.className="status warn"
+s.innerHTML="⚠ Digest Modified"
+
+}
+else{
+
+s.className="status bad"
+s.innerHTML="🚨 Message Modified"
+
+}
+
+}
+
+}
+
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+
+</body>
+</html>
